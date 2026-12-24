@@ -718,6 +718,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get policyRollback => '前の保存版に戻す';
 
   @override
+  String get policyEffectiveYearError => '適用開始日は選択した暦年内に設定してください。';
+
+  @override
   String get policyApply => '確認した勤務日の仮定を適用';
 
   @override

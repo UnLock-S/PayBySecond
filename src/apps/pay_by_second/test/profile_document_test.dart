@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:earnings_core/earnings_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_by_second/application/settings.dart';
@@ -60,6 +61,74 @@ void main() {
       );
     },
   );
+  test('applying 2027 from New Year preserves 2026 historical traces', () {
+    CalendarDataset year(int year) => CalendarDataset.fromJson(
+      openDocument(
+            File('assets/policy/cn-$year.json').readAsStringSync(),
+          )['payload']
+          as Map<String, dynamic>,
+    );
+    final old = year(2026), next = year(2027);
+    final at = DateTime.utc(2027);
+    final beforeNewYear = DateTime.utc(2026, 12, 31, 15, 59);
+    ProfileDocument apply(
+      ProfileDocument document,
+      CalendarDataset data,
+      DateTime from,
+    ) => document.change(
+      document
+          .view(from)
+          .copyWith(
+            policyOverrides: data.workOverrides,
+            calendarVersion: data.version,
+            calendarSource: {
+              'version': data.version,
+              'revision': data.revision,
+              'source': data.source.toJson(),
+              'datasetSha256': textDigest(canonicalJson(data.toJson())),
+              'personalReviewedAt': beforeNewYear.toIso8601String(),
+            },
+            effectiveFrom: from,
+          ),
+      beforeNewYear,
+    );
+    final initial = apply(profile(), old, DateTime.utc(2026));
+    final original = initial
+        .engine()
+        .traceBetweenCivil(DateTime.utc(2026), at)
+        .map((part) => part.toJson())
+        .toList();
+    final updated = apply(initial, next, at);
+    final restored = ProfileDocument.fromJson(
+      jsonDecode(jsonEncode(updated.toJson())) as Map<String, dynamic>,
+    );
+    expect(
+      restored
+          .engine()
+          .traceBetweenCivil(DateTime.utc(2026), at)
+          .map((part) => part.toJson())
+          .toList(),
+      original,
+    );
+    expect(
+      restored.view(DateTime.utc(2026, 12, 31)).calendarVersion,
+      old.version,
+    );
+    final january = restored.view(at);
+    expect(january.calendarVersion, next.version);
+    expect(january.policyOverrides['2027-01-01'], false);
+    expect(january.policyOverrides['2027-01-31'], true);
+    expect(january.policyOverrides['2027-01-04'], isNull);
+    expect(
+      restored
+          .engine()
+          .traceBetweenCivil(at, DateTime.utc(2027, 2))
+          .single
+          .calendarVersion,
+      next.version,
+    );
+  });
+
   test(
     'explicit dated copy can apply the current salary to an earlier interval without changing the schedule',
     () {

@@ -1456,6 +1456,12 @@ abstract class AppLocalizations {
   /// **'Use previous cached version'**
   String get policyRollback;
 
+  /// No description provided for @policyEffectiveYearError.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective date must be within the selected calendar year.'**
+  String get policyEffectiveYearError;
+
   /// No description provided for @policyApply.
   ///
   /// In en, this message translates to:

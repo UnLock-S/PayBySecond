@@ -754,6 +754,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get policyRollback => 'Use previous cached version';
 
   @override
+  String get policyEffectiveYearError =>
+      'Effective date must be within the selected calendar year.';
+
+  @override
   String get policyApply => 'Apply reviewed working-day assumptions';
 
   @override

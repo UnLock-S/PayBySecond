@@ -261,6 +261,7 @@
   "policyUpdate": "政策データを取得",
   "policyNetwork": "本プロジェクトのGitHubから公開政策JSONを取得しますか。給与・勤務情報は送信しません。保存済みデータはオフラインでも使用できます。",
   "policyRollback": "前の保存版に戻す",
+  "policyEffectiveYearError": "適用開始日は選択した暦年内に設定してください。",
   "policyApply": "確認した勤務日の仮定を適用",
   "policyConfirm": "公式資料を確認し、この日程を個人の試算用勤務予定として採用します。法定休日や時間外手当の適用認定には使用しません。",
   "policyUnknown": "法定区分不明",

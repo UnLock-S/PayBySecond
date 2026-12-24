@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:earnings_core/earnings_core.dart';
@@ -50,9 +51,9 @@ void main() {
               TracePage(settings: settings, now: now, period: Period.month),
               PolicyPage(
                 repository: PolicyRepository(store),
-                loadBundled: () async => PolicyRepository(
-                  store,
-                ).decode(File('assets/policy/cn-2026.json').readAsStringSync()),
+                loadBundled: (year) async => PolicyRepository(store).decode(
+                  File('assets/policy/cn-$year.json').readAsStringSync(),
+                ),
                 getSettings: () => settings,
                 onSave: (_) async {},
                 now: now,

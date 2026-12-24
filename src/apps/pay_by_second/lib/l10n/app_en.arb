@@ -275,6 +275,7 @@
   "policyUpdate": "Check policy data online",
   "policyNetwork": "Fetch public policy JSON from this project’s GitHub repository? No salary or attendance data is sent. Cached data remains available offline.",
   "policyRollback": "Use previous cached version",
+  "policyEffectiveYearError": "Effective date must be within the selected calendar year.",
   "policyApply": "Apply reviewed working-day assumptions",
   "policyConfirm": "I checked the official source and accept these dates as my personal simulation schedule. This does not verify statutory holiday or overtime eligibility.",
   "policyUnknown": "Unknown legal classification",
