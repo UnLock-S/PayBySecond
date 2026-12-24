@@ -16,7 +16,7 @@ UI languages: Chinese, English, Japanese, persisted locally. First use has a lan
 
 ### Navigation
 
-- Home: period, privacy mask, settings and a separate one-tap overtime start/stop card.
+- Home: switch between Full and Simple display. Full retains the original period, privacy, settings and one-tap overtime card. Simple uses vertically snapping income, rate and overtime panels (one main value per panel), with a mouse wheel or page dots on desktop. The display choice is saved locally; full is the default for existing users.
 - Setup: Salary → Calculation → Work schedule (work mode only) → Review/save.
 - Settings: salary, calculation, work schedule, date overrides, display, language, software update, data/information.
 - Text/wheels: dates such as 20261109 or 2026/11/9; times 1/01 both mean 01:00, 805/8:5 mean08:05. Invalid calendar dates/times are rejected.
@@ -94,7 +94,7 @@ Do not create placeholder files for every planned empty directory. Prefer built-
 
 ### 界面与配置
 
-- 收入首页：统计范围选择、金额显隐、设置入口，以及独立的加班开始/结束卡片。
+- 收入首页：可切换「概览 / 完整」。完整保留原首页，概览由收入、累计速率、加班三个单功能面板组成，竖向滑动翻页，也可使用鼠标滚轮或圆点切换。显示选择在本机保存，默认完整模式。
 - 首次设置：薪资信息 → 计算方式 → 工作时间（仅工作模式）→ 确认保存。
 - 分类设置：薪资信息、计算方式、工作时间、休假与补班、显示偏好、语言、数据与说明。
 - 日期/时间支持滚轮与灵活文本输入，例如20261109、2026/11/9、8、08、8:5；休假日期也复用此能力。

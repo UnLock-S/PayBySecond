@@ -9,6 +9,18 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get dashboardModeTitle => '首页显示';
+
+  @override
+  String get dashboardSimple => '概览';
+
+  @override
+  String get dashboardFull => '完整';
+
+  @override
+  String get dashboardSaveFailed => '显示切换失败，请重试。';
+
+  @override
   String get home => '收入';
 
   @override

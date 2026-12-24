@@ -100,6 +100,30 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @dashboardModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard display'**
+  String get dashboardModeTitle;
+
+  /// No description provided for @dashboardSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get dashboardSimple;
+
+  /// No description provided for @dashboardFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get dashboardFull;
+
+  /// No description provided for @dashboardSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch display. Please retry.'**
+  String get dashboardSaveFailed;
+
   /// No description provided for @home.
   ///
   /// In en, this message translates to:

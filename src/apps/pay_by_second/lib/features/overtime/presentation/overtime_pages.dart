@@ -34,11 +34,13 @@ class OvertimeCard extends StatelessWidget {
     required this.onToggle,
     required this.onDetails,
     this.hidden = false,
+    this.compact = false,
   });
   final OvertimeController controller;
   final DateTime now;
   final VoidCallback onToggle, onDetails;
   final bool hidden;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final l = context.l, c = controller;
@@ -56,6 +58,68 @@ class OvertimeCard extends StatelessWidget {
     final active = c.book.active;
     final elapsed = active?.elapsed(now) ?? Duration.zero;
     final total = c.closedDuration + elapsed;
+    if (compact) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(active == null ? l.otTotalTime : l.otThisTime),
+                ),
+                IconButton(
+                  key: const Key('overtime-details'),
+                  onPressed: onDetails,
+                  tooltip: l.otDetails,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    durationText(active == null ? total : elapsed),
+                    key: const Key('simple-overtime-duration'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 76,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            FilledButton(
+              key: const Key('overtime-toggle'),
+              onPressed: c.busy ? null : onToggle,
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              child: Text(
+                c.busy
+                    ? l.saving
+                    : active == null
+                    ? l.otStart
+                    : l.otStop,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     String money(Money value) =>
         hidden ? '••••' : '¥${grouped(value.format(4))}';
     return Surface(

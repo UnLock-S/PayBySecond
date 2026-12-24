@@ -34,7 +34,7 @@ The initial calendar year is selected using the China civil date (UTC+08:00); br
 
 ### Presentation and boundaries
 
-The home page presents one primary simulated amount, with secondary totals folded into details, a calculation explanation and an independent overtime action. Configuration remains category pages and short onboarding. History, month calendar/source review, appearance, and backup/recovery are separate pages. Light/dark/system appearance and language are independent preferences. Session-wide display privacy covers dashboard/history/calculation/overtime financial values; it does not block system screenshots, hide deliberate salary editing, or encrypt storage. New copy is in zh/en/ja ARB and bundled SC/JP font subsets; original OFL and engine notices are retained.
+The full home page presents one primary simulated amount, with secondary totals folded into details, a calculation explanation and an independent overtime action. The optional simple home displays one vertically snapping panel per function: single simulated income amount (period selection), one rate (per second or minute), and overtime duration (start/stop plus detail navigation). The locally saved display preference does not change the calculation or finance backup schema; full remains the default. Both modes share the same foreground snapshot timer, session privacy, and overtime controller; recovery warnings stay visible and the detailed page remains accessible. Configuration remains category pages and short onboarding. History, month calendar/source review, appearance, and backup/recovery are separate pages. Light/dark/system appearance and language are independent preferences. Session-wide display privacy covers dashboard/history/calculation/overtime financial values; it does not block system screenshots, hide deliberate salary editing, or encrypt storage. New copy is in zh/en/ja ARB and bundled SC/JP font subsets; original OFL and engine notices are retained.
 
 P2 tax/social-insurance/payroll, desktop platform generation, widgets and cross-device accounts remain outside this upgrade. Native compilation/static package checks and Web/widget validation do not establish phone installation, screen-reader behavior, process memory or battery results. See the stage report for actual measured checks.
 
@@ -72,6 +72,6 @@ P2 tax/social-insurance/payroll, desktop platform generation, widgets and cross-
 
 ### 界面与边界
 
-首页突出单一模拟金额，次级合计折叠到明细，提供计算依据和独立加班操作。继续使用分类配置页与短首次引导，历史、月日历/来源、外观、备份恢复分别成页。浅色/深色/跟随系统与语言独立保存。会话级金额隐私覆盖首页、历史、计算及加班明细，不阻止系统截图、不隐藏主动薪资编辑、不加密存储。新文案均在 zh/en/ja ARB，重建本地中日文字体且保留 OFL 及引擎声明。
+完整首页突出单一模拟金额，次级合计折叠到明细，提供计算依据和独立加班操作。可切换为概览首页：收入（周期选择）、累计速率（每秒或每分钟）、加班时长（开始/结束及详情入口）分别以单功能面板竖向滑动翻页。显示偏好在本机单独保存，默认完整模式，不修改计算或财务备份结构；两种模式共用同一前台刷新、金额隐藏状态和加班控制器，数据恢复提示保留，完整详情始终可访问。继续使用分类配置页与短首次引导，历史、月日历/来源、外观、备份恢复分别成页。浅色/深色/跟随系统与语言独立保存。会话级金额隐私覆盖首页、历史、计算及加班明细，不阻止系统截图、不隐藏主动薪资编辑、不加密存储。新文案均在 zh/en/ja ARB，重建本地中日文字体且保留 OFL 及引擎声明。
 
 P2 税费、社保、工资结算、桌面平台工程、小组件与跨端账号不在本次范围。原生编译/包静态检查及 Web/组件验证不能证明手机安装、读屏、进程内存或电量结果；实际实测范围见阶段报告。

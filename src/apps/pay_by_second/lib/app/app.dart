@@ -76,6 +76,7 @@ class _PayBySecondAppState extends State<PayBySecondApp> {
 
   Future<void> _loadLanguage() async {
     await _appearance.load();
+    await _appearance.loadDashboardMode();
     try {
       final value = await _languages.load();
       if (!mounted) return;
@@ -204,6 +205,13 @@ class _HomeState extends State<_Home> {
   Settings? _settings;
   late final OvertimeController _overtime;
   bool _loading = true, _away = false, _loadFailed = false;
+  bool _switchingDashboard = false;
+  bool get _simple =>
+      widget.appearance.dashboardMode == DashboardMode.simple &&
+      !_loading &&
+      !_loadFailed &&
+      _settings != null &&
+      !(_settings?.migrationPending ?? false);
   @override
   void initState() {
     super.initState();
@@ -370,9 +378,57 @@ class _HomeState extends State<_Home> {
       },
     ),
   );
+  Future<void> _switchDashboard() async {
+    if (_switchingDashboard) return;
+    setState(() => _switchingDashboard = true);
+    try {
+      final next = widget.appearance.dashboardMode == DashboardMode.full
+          ? DashboardMode.simple
+          : DashboardMode.full;
+      await widget.appearance.saveDashboardMode(next);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l.dashboardSaveFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _switchingDashboard = false);
+    }
+  }
+
+  Widget _dashboard({required bool simple}) => Dashboard(
+    settings: _settings!,
+    clock: widget.clock,
+    enabled: !_away,
+    simple: simple,
+    overtimeActive: _overtime.book.active != null,
+    overtimeBuilder: (now, hidden) => Padding(
+      padding: simple ? EdgeInsets.zero : const EdgeInsets.only(top: 24),
+      child: OvertimeCard(
+        controller: _overtime,
+        compact: simple,
+        now: now,
+        hidden: hidden,
+        onToggle: _toggleOvertime,
+        onDetails: () => _navigate(
+          OvertimeDetailsPage(
+            controller: _overtime,
+            clock: widget.clock,
+            monthlyMinor: _settings!
+                .toEngine()
+                .policyAt(widget.clock.now())
+                .monthlyMinor,
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
+    final privacy = FinancialPrivacy.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Row(
@@ -392,7 +448,49 @@ class _HomeState extends State<_Home> {
           ],
         ),
         actions: [
-          if (_settings != null)
+          if (_settings != null &&
+              !_loading &&
+              !_loadFailed &&
+              !(_settings?.migrationPending ?? false))
+            Tooltip(
+              message: l.dashboardModeTitle,
+              child: TextButton(
+                key: const Key('dashboard-mode-toggle'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: _away || _switchingDashboard
+                    ? null
+                    : _switchDashboard,
+                child: Text(_simple ? l.dashboardFull : l.dashboardSimple),
+              ),
+            ),
+          if (_simple && privacy != null)
+            IconButton(
+              key: const Key('simple-amount-visibility'),
+              tooltip: privacy.value ? l.showAmount : l.hideAmount,
+              onPressed: () => privacy.value = !privacy.value,
+              icon: Icon(
+                privacy.value
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+            ),
+          if (_simple && widget.updates != null)
+            AnimatedBuilder(
+              animation: widget.updates!,
+              builder: (context, _) => widget.updates!.available
+                  ? IconButton(
+                      tooltip: l.updateFound(
+                        widget.updates!.latest!.version.toString(),
+                      ),
+                      onPressed: _away ? null : _updatesPage,
+                      icon: const Icon(Icons.system_update_alt),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          if (_settings != null && !_simple)
             IconButton(
               key: const Key('quick-overtime-toggle'),
               tooltip: l.otTitle,
@@ -442,64 +540,79 @@ class _HomeState extends State<_Home> {
           const SizedBox(width: 12),
         ],
       ),
-      body: PageBody(
-        width: 1000,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 12),
-            if (widget.updates != null)
-              AnimatedBuilder(
-                animation: widget.updates!,
-                builder: (context, _) {
-                  if (!widget.updates!.available) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Surface(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.system_update_alt,
-                          color: accent,
-                        ),
-                        title: Text(
-                          l.updateFound(
-                            widget.updates!.latest!.version.toString(),
+      body: _simple
+          ? SafeArea(child: _dashboard(simple: true))
+          : PageBody(
+              width: 1000,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+                  if (widget.updates != null)
+                    AnimatedBuilder(
+                      animation: widget.updates!,
+                      builder: (context, _) {
+                        if (!widget.updates!.available) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: Surface(
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.system_update_alt,
+                                color: accent,
+                              ),
+                              title: Text(
+                                l.updateFound(
+                                  widget.updates!.latest!.version.toString(),
+                                ),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: _away ? null : _updatesPage,
+                            ),
                           ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _away ? null : _updatesPage,
+                        );
+                      },
+                    ),
+                  Text(
+                    l.headline,
+                    style: TextStyle(
+                      fontSize: 30,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l.subtitle,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  if (_loadFailed) ...[
+                    Surface(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.loadError),
+                          TextButton(onPressed: _load, child: Text(l.retry)),
+                          if (widget.backup != null)
+                            TextButton(
+                              onPressed: _recovery,
+                              child: Text(l.recoveryTitle),
+                            ),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
-            Text(
-              l.headline,
-              style: TextStyle(
-                fontSize: 30,
-                height: 1.25,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l.subtitle,
-              style: TextStyle(
-                fontSize: 15,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 32),
-            if (_loadFailed) ...[
-              Surface(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.loadError),
+                    const SizedBox(height: 20),
+                  ],
+                  if (_settings?.migrationPending ?? false) ...[
+                    Text(l.migrationPending),
                     TextButton(onPressed: _load, child: Text(l.retry)),
                     if (widget.backup != null)
                       TextButton(
@@ -507,101 +620,71 @@ class _HomeState extends State<_Home> {
                         child: Text(l.recoveryTitle),
                       ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-            if (_settings?.migrationPending ?? false) ...[
-              Text(l.migrationPending),
-              TextButton(onPressed: _load, child: Text(l.retry)),
-              if (widget.backup != null)
-                TextButton(onPressed: _recovery, child: Text(l.recoveryTitle)),
-            ],
-            if (_loading)
-              const Center(child: CircularProgressIndicator())
-            else if (_settings == null)
-              Surface(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 12),
-                    Icon(Icons.savings_outlined, size: 44, color: accent),
-                    const SizedBox(height: 28),
-                    Text(
-                      l.welcomeTitle,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_settings == null)
+                    Surface(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 12),
+                          Icon(Icons.savings_outlined, size: 44, color: accent),
+                          const SizedBox(height: 28),
+                          Text(
+                            l.welcomeTitle,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            l.welcomeBody,
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          FilledButton.icon(
+                            key: const Key('get-started'),
+                            onPressed: _away || _loadFailed ? null : _setup,
+                            icon: Icon(Icons.arrow_forward),
+                            label: Text(l.getStarted),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l.welcomeBody,
-                      style: TextStyle(
+                    )
+                  else
+                    _dashboard(simple: false),
+                  const SizedBox(height: 24),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        size: 16,
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    FilledButton.icon(
-                      key: const Key('get-started'),
-                      onPressed: _away || _loadFailed ? null : _setup,
-                      icon: Icon(Icons.arrow_forward),
-                      label: Text(l.getStarted),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-              )
-            else
-              Dashboard(
-                settings: _settings!,
-                clock: widget.clock,
-                enabled: !_away,
-                overtimeActive: _overtime.book.active != null,
-                overtimeBuilder: (now, hidden) => Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: OvertimeCard(
-                    controller: _overtime,
-                    now: now,
-                    hidden: hidden,
-                    onToggle: _toggleOvertime,
-                    onDetails: () => _navigate(
-                      OvertimeDetailsPage(
-                        controller: _overtime,
-                        clock: widget.clock,
-                        monthlyMinor: _settings!
-                            .toEngine()
-                            .policyAt(widget.clock.now())
-                            .monthlyMinor,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${l.localOnly} · ${l.estimateNote}',
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
+                ],
               ),
-            const SizedBox(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.shield_outlined,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  size: 16,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${l.localOnly} · ${l.estimateNote}',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
             ),
-          ],
-        ),
-      ),
     );
   }
 }
