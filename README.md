@@ -10,7 +10,7 @@ Repository: [UnLock-S/PayBySecond](https://github.com/UnLock-S/PayBySecond). Thi
 
 ### Current functionality
 
-Exact pure-Dart salary calculations, multipage configuration, live dashboard, local persistence, lifecycle-aware refresh, flexible text/wheel input, independent overtime ledger and GitHub Release checking. The Android source is included and local test APKs can be built. Dated salary/schedule history, recoverable v2 storage, plaintext JSON backups, calculation explanations, selectable overnight attribution and calendar/policy review are implemented. The bundled 2026 arrangements remain pending human verification; missing legal day classifications remain unknown. Accounts, synchronization, payroll/tax settlement and desktop platform projects remain unimplemented.
+Exact pure-Dart salary calculations, multipage configuration, live dashboard, local persistence, lifecycle-aware refresh, flexible text/wheel input, independent overtime ledger and GitHub Release checking. The Android source is included and local test APKs can be built. Dated salary/schedule history, recoverable v2 storage, plaintext JSON backups, calculation explanations, selectable overnight attribution and calendar/policy review are implemented. The bundled 2026 and 2027 arrangements remain pending human verification; missing legal day classifications remain unknown. Accounts, synchronization, payroll/tax settlement and desktop platform projects remain unimplemented.
 
 UI languages: Chinese, English, Japanese, persisted locally. First use has a language action; after configuration use Settings → Language. A successful change returns home automatically. Language changes display only: currency remains CNY and work zone UTC+08:00. Japanese uses a local JP font and natural kanji vocabulary.
 
@@ -88,7 +88,7 @@ Do not create placeholder files for every planned empty directory. Prefer built-
 
 仓库：[UnLock-S/PayBySecond](https://github.com/UnLock-S/PayBySecond)。本次升级通过功能分支及 PR，main 保留仅管理员写入保护。
 
-当前为 Web 本机体验版：已实现独立工资计算包、薪资配置、实时面板、本地保存及生命周期刷新。已加入带生效日的薪资/排班历史、可恢复 v2 数据、明文 JSON 备份、计算依据、可选跨日归属和日历/政策核验；内置 2026 安排仍待人工核验，未确认法定分类保持未知。真实账号、同步、工资结算及税费未实现；Android 已通过本机隔离平台工程生成测试 APK，平台源码保留在src，构建产物和本机配置不提交。
+当前为 Web 本机体验版：已实现独立工资计算包、薪资配置、实时面板、本地保存及生命周期刷新。已加入带生效日的薪资/排班历史、可恢复 v2 数据、明文 JSON 备份、计算依据、可选跨日归属和日历/政策核验；内置 2026、2027 年安排仍待人工核验，未确认法定分类保持未知。真实账号、同步、工资结算及税费未实现；Android 已通过本机隔离平台工程生成测试 APK，平台源码保留在src，构建产物和本机配置不提交。
 
 界面支持中文、English、日本語，语言偏好保存到本机。首次打开可通过右上角语言图标选择语言，已有配置后通过“设置 → 语言”切换。
 
@@ -163,4 +163,4 @@ Android启动时最多每24小时检查一次，可在“软件更新”关闭�
 
 更新源为config/app/updates.json；公开仓库仍需发布稳定Release并上传对应APK。尚无Release时提示尚无公开发行版，不误报最新版。构建不会自动发布制品。见 [更新设计](docs/design/github-updates.md) 与 [验证记录](docs/testing/github-updates-validation.md)。
 
-按所有者选择保留历史作者信息；新提交使用公开noreply身份。公开仓库不自动赋予项目自有代码MIT/Apache等许可证。未接入真实账号、同步或税费结算；薪资/排班历史已版本化，2026 日历候选待人工核验，桌面平台工程仍待生成。详见[版本化设计](docs/design/versioned-calculation-and-data.md)。
+按所有者选择保留历史作者信息；新提交使用公开noreply身份。公开仓库不自动赋予项目自有代码MIT/Apache等许可证。未接入真实账号、同步或税费结算；薪资/排班历史已版本化，2026、2027 日历候选待人工核验，桌面平台工程仍待生成。详见[版本化设计](docs/design/versioned-calculation-and-data.md)。

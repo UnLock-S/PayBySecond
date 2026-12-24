@@ -261,6 +261,7 @@
   "policyUpdate": "联网检查政策数据",
   "policyNetwork": "从本项目 GitHub 仓库获取公开政策 JSON？不发送薪资或工时数据，缓存可离线使用。",
   "policyRollback": "使用上个缓存版本",
+  "policyEffectiveYearError": "生效日期必须属于所选日历年份。",
   "policyApply": "应用已核对的工作日假设",
   "policyConfirm": "我已核对官方来源，同意将这些日期作为个人模拟排班；不据此认定法定节日或加班资格。",
   "policyUnknown": "法定分类未知",

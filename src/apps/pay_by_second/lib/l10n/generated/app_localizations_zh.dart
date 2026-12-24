@@ -710,6 +710,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get policyRollback => '使用上个缓存版本';
 
   @override
+  String get policyEffectiveYearError => '生效日期必须属于所选日历年份。';
+
+  @override
   String get policyApply => '应用已核对的工作日假设';
 
   @override

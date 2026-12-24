@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pay_by_second/infrastructure/policy_repository.dart';
 import 'package:pay_by_second/application/key_value_store.dart';
 import 'package:pay_by_second/application/settings.dart';
 import 'package:pay_by_second/infrastructure/financial_backup.dart';
@@ -99,6 +102,35 @@ void main() {
           before[RecoverableSettingsRepository.profileKey],
         ),
       );
+    },
+  );
+  test(
+    'year-specific caches roundtrip; legacy backup and journal remain readable',
+    () async {
+      final original = await source('9000'), target = await source('8000');
+      final policy = PolicyRepository(original);
+      final raw2026 = File('assets/policy/cn-2026.json').readAsStringSync();
+      final raw2027 = File('assets/policy/cn-2027.json').readAsStringSync();
+      await policy.cache(raw2026, 2026);
+      await policy.cache(raw2027, 2027);
+      final service = FinancialBackup(target);
+      final text = await FinancialBackup(original).export();
+      await service.apply(await service.preview(text));
+      expect(target.values[PolicyRepository.key], raw2026);
+      expect(target.values[PolicyRepository.key2027], raw2027);
+      final payload = openDocument(text)['payload'] as Map<String, dynamic>;
+      final legacy = payload['values'] as Map<String, dynamic>;
+      legacy.remove(PolicyRepository.key2027);
+      legacy.remove(PolicyRepository.previousKey2027);
+      // An interrupted import created by the previous version is still recoverable.
+      target.values[FinancialBackup.journalKey] = sealedDocument(legacy);
+      await service.recoverInterruptedImport();
+      expect(target.values[PolicyRepository.key2027], raw2027);
+      final oldPreview = await service.preview(sealedDocument(payload));
+      expect(oldPreview.values[PolicyRepository.key2027], isNull);
+      await service.apply(oldPreview);
+      expect(target.values[PolicyRepository.key2027], isNull);
+      expect(target.values[PolicyRepository.key], raw2026);
     },
   );
   test('unknown backup keys and corrupt journal fail closed', () async {

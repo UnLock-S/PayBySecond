@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import '../application/key_value_store.dart';
 import '../application/settings.dart';
 import '../application/overtime.dart';
@@ -28,7 +29,7 @@ class FinancialBackup {
   final KeyValueStore store;
   static const journalKey = 'pay_by_second.import.journal.v1';
   static const previousImportKey = 'pay_by_second.import.previous.v1';
-  static const keys = [
+  static const legacyKeys = [
     RecoverableSettingsRepository.profileKey,
     RecoverableSettingsRepository.legacyKey,
     RecoverableSettingsRepository.originalKey,
@@ -37,14 +38,23 @@ class FinancialBackup {
     'pay_by_second.overtime.v1',
     'pay_by_second.overtime.v2',
     'pay_by_second.overtime.v2.previous',
-    'pay_by_second.policy.v1',
-    'pay_by_second.policy.v1.previous',
+    PolicyRepository.key,
+    PolicyRepository.previousKey,
   ];
+  static const keys = [
+    ...legacyKeys,
+    PolicyRepository.key2027,
+    PolicyRepository.previousKey2027,
+  ];
+  static bool _matchesKeys(
+    Map<String, String?> values,
+    List<String> expected,
+  ) => values.length == expected.length && expected.every(values.containsKey);
   Future<Map<String, String?>> _read() async => {
     for (final key in keys) key: await store.read(key),
   };
   Future<void> _write(Map<String, String?> values) async {
-    for (final key in keys) {
+    for (final key in keys.where(values.containsKey)) {
       final value = values[key];
       if (value == null) {
         await store.remove(key);
@@ -63,8 +73,7 @@ class FinancialBackup {
     final original = Map<String, String?>.from(
       openDocument(raw)['payload'] as Map,
     );
-    if (original.length != keys.length ||
-        original.keys.any((key) => !keys.contains(key))) {
+    if (!_matchesKeys(original, keys) && !_matchesKeys(original, legacyKeys)) {
       throw const FormatException('Invalid recovery journal');
     }
     await _write(original);
@@ -107,8 +116,11 @@ class FinancialBackup {
       throw const FormatException('Unsupported backup');
     }
     final values = Map<String, String?>.from(payload['values'] as Map);
-    if (values.keys.any((k) => !keys.contains(k)) ||
-        values.length != keys.length) {
+    if (_matchesKeys(values, legacyKeys)) {
+      // v1 backups created before the 2027 candidate had no 2027 cache.
+      values[PolicyRepository.key2027] = null;
+      values[PolicyRepository.previousKey2027] = null;
+    } else if (!_matchesKeys(values, keys)) {
       throw const FormatException('Unknown or missing backup keys');
     }
     var pay = 0, work = 0, entries = 0;
@@ -152,12 +164,14 @@ class FinancialBackup {
       }
       entries = book.entries.length + (book.active == null ? 0 : 1);
     }
-    for (final key in [
-      'pay_by_second.policy.v1',
-      'pay_by_second.policy.v1.previous',
-    ]) {
-      if (values[key] case final String raw) {
-        PolicyRepository(store).decode(raw);
+    for (final year in PolicyRepository.supportedYears) {
+      for (final key in [
+        PolicyRepository.cacheKey(year),
+        PolicyRepository.previousCacheKey(year),
+      ]) {
+        if (values[key] case final String raw) {
+          PolicyRepository(store).decodeForYear(raw, year);
+        }
       }
     }
     return BackupPreview(
@@ -171,7 +185,7 @@ class FinancialBackup {
 
   Future<void> apply(BackupPreview preview) => withProfileLock(() async {
     await _recover();
-    await _preview(
+    final checked = await _preview(
       sealedDocument({
         'schemaVersion': 1,
         'kind': 'pay-by-second-financial-backup',
@@ -185,7 +199,7 @@ class FinancialBackup {
     await store.write(previousImportKey, sealedDocument(before));
     await store.write(journalKey, sealedDocument(before));
     try {
-      await _write(preview.values);
+      await _write(checked.values);
       await store.remove(journalKey);
     } catch (_) {
       await _recover();

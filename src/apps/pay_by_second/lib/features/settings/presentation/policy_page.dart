@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:earnings_core/earnings_core.dart';
+
 import '../../../application/settings.dart';
 import '../../../infrastructure/policy_repository.dart';
 import '../../../infrastructure/document_integrity.dart';
@@ -32,7 +33,7 @@ class PolicyPage extends StatefulWidget {
   final Settings Function() getSettings;
   final Future<void> Function(Settings) onSave;
   final DateTime now;
-  final Future<CalendarDataset> Function()? loadBundled;
+  final Future<CalendarDataset> Function(int year)? loadBundled;
   @override
   State<PolicyPage> createState() => _PolicyPageState();
 }
@@ -48,14 +49,27 @@ class _PolicyPageState extends State<PolicyPage> {
   @override
   void initState() {
     super.initState();
-    _run(() async {
-      dataset =
-          await widget.repository.load() ??
-          await (widget.loadBundled?.call() ??
-              rootBundle
-                  .loadString('assets/policy/cn-2026.json')
-                  .then(widget.repository.decode));
-    });
+    _run(() => _loadYear(selected.year));
+  }
+
+  Future<void> _loadYear(int year) async {
+    dataset = null;
+    if (!PolicyRepository.supportedYears.contains(year)) return;
+    try {
+      dataset = await widget.repository.load(year);
+    } catch (_) {
+      // A corrupt year-specific cache must not hide the offline baseline.
+      failed = true;
+    }
+    dataset ??=
+        await (widget.loadBundled?.call(year) ??
+            rootBundle
+                .loadString('assets/policy/cn-$year.json')
+                .then((raw) => widget.repository.decodeForYear(raw, year)));
+    if (dataset?.year != year) {
+      dataset = null;
+      throw const FormatException('Bundled policy year mismatch');
+    }
   }
 
   @override
@@ -69,6 +83,7 @@ class _PolicyPageState extends State<PolicyPage> {
       setState(() {
         busy = true;
         failed = false;
+        reviewed = false;
       });
     }
     try {
@@ -115,6 +130,7 @@ class _PolicyPageState extends State<PolicyPage> {
         ? data!.on(selected)
         : const CalendarDay(HolidayClassification.unknown, null);
     final key = EarningsPolicy.dateKey(selected);
+    final supported = PolicyRepository.supportedYears.contains(selected.year);
     final ruleSettings = settings.document?.view(selected) ?? settings;
     final policy = ruleSettings.toPolicy();
     final working =
@@ -139,7 +155,18 @@ class _PolicyPageState extends State<PolicyPage> {
                     : () async {
                         final value = await pickFlexibleDate(context, selected);
                         if (value != null && mounted) {
-                          setState(() => selected = value);
+                          final changedYear = value.year != selected.year;
+                          setState(() {
+                            selected = value;
+                            if (changedYear) {
+                              dataset = null;
+                              reviewed = false;
+                              effective.text = EarningsPolicy.dateKey(value);
+                            }
+                          });
+                          if (changedYear) {
+                            await _run(() => _loadYear(value.year));
+                          }
                         }
                       },
               ),
@@ -308,6 +335,13 @@ class _PolicyPageState extends State<PolicyPage> {
                           controller: effective,
                           label: l.effectiveDate,
                           onChanged: () {},
+                          validator: (value) {
+                            final date = parseFlexibleDate(value ?? '');
+                            if (date == null) return l.dateError;
+                            return date.year == data.year
+                                ? null
+                                : l.policyEffectiveYearError;
+                          },
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -316,13 +350,21 @@ class _PolicyPageState extends State<PolicyPage> {
                             ? null
                             : () async {
                                 if (!form.currentState!.validate()) return;
+                                final at = parseFlexibleDate(effective.text)!;
                                 if (!await _confirm(
                                   '${l.recalculateBody}\n\n${data.version}\n${l.effectiveDate}: ${effective.text}',
                                 )) {
                                   return;
                                 }
                                 await _run(() async {
-                                  final s = widget.getSettings();
+                                  final current = widget.getSettings();
+                                  final s =
+                                      current.document?.view(
+                                        at,
+                                        migrationPending:
+                                            current.migrationPending,
+                                      ) ??
+                                      current;
                                   await widget.onSave(
                                     s.copyWith(
                                       policyOverrides: data.workOverrides,
@@ -338,9 +380,7 @@ class _PolicyPageState extends State<PolicyPage> {
                                             .toUtc()
                                             .toIso8601String(),
                                       },
-                                      effectiveFrom: parseFlexibleDate(
-                                        effective.text,
-                                      ),
+                                      effectiveFrom: at,
                                     ),
                                   );
                                 });
@@ -358,22 +398,24 @@ class _PolicyPageState extends State<PolicyPage> {
                   OutlinedButton.icon(
                     icon: const Icon(Icons.cloud_download_outlined),
                     label: Text(l.policyUpdate),
-                    onPressed: busy
+                    onPressed: busy || !supported
                         ? null
                         : () async {
                             if (await _confirm(l.policyNetwork)) {
                               await _run(() async {
-                                dataset = await widget.repository.update();
+                                dataset = await widget.repository.update(
+                                  selected.year,
+                                );
                               });
                             }
                           },
                   ),
                   OutlinedButton(
-                    onPressed: busy
+                    onPressed: busy || !supported
                         ? null
                         : () => _run(() async {
-                            await widget.repository.rollback();
-                            dataset = await widget.repository.load();
+                            await widget.repository.rollback(selected.year);
+                            await _loadYear(selected.year);
                           }),
                     child: Text(l.policyRollback),
                   ),
