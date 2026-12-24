@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get dashboardModeTitle => 'Dashboard display';
+
+  @override
+  String get dashboardSimple => 'Simple';
+
+  @override
+  String get dashboardFull => 'Full';
+
+  @override
+  String get dashboardSaveFailed => 'Could not switch display. Please retry.';
+
+  @override
   String get home => 'Income';
 
   @override

@@ -1,5 +1,9 @@
 {
   "@@locale": "ja",
+  "dashboardModeTitle": "表示モード",
+  "dashboardSimple": "シンプル",
+  "dashboardFull": "詳細",
+  "dashboardSaveFailed": "表示切替に失敗しました。再試行してください。",
   "home": "収入",
   "settings": "設定",
   "headline": "毎秒、積み重なる収入。",

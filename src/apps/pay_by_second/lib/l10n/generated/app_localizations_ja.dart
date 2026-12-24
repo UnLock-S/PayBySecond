@@ -9,6 +9,18 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get dashboardModeTitle => '表示モード';
+
+  @override
+  String get dashboardSimple => 'シンプル';
+
+  @override
+  String get dashboardFull => '詳細';
+
+  @override
+  String get dashboardSaveFailed => '表示切替に失敗しました。再試行してください。';
+
+  @override
   String get home => '収入';
 
   @override

@@ -6,6 +6,7 @@ import '../../../application/settings.dart';
 import '../../../shared/presentation/design.dart';
 import '../../../shared/presentation/financial_privacy.dart';
 import 'trace_page.dart';
+import 'simple_dashboard.dart';
 
 String periodLabel(Period period, AppLocalizations l) => switch (period) {
   Period.employment => l.employment,
@@ -23,12 +24,14 @@ class Dashboard extends StatefulWidget {
     required this.clock,
     required this.enabled,
     this.overtimeActive = false,
+    this.simple = false,
     this.overtimeBuilder,
   });
   final Settings settings;
   final Clock clock;
   final bool enabled;
   final bool overtimeActive;
+  final bool simple;
   final Widget Function(DateTime, bool)? overtimeBuilder;
   @override
   State<Dashboard> createState() => _DashboardState();
@@ -97,11 +100,42 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  Future<void> _openTrace() async {
+    _detailAway = true;
+    _timer?.cancel();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TracePage(
+          settings: widget.settings,
+          now: widget.clock.now(),
+          period: _period,
+        ),
+      ),
+    );
+    _detailAway = false;
+    if (mounted) {
+      _snapshot.value = _session.snapshot();
+      _schedule();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final privacy = FinancialPrivacy.of(context);
     _hidden = privacy?.value ?? _hidden;
+    if (widget.simple) {
+      return SimpleDashboard(
+        snapshot: _snapshot,
+        settings: widget.settings,
+        period: _period,
+        periodLabel: periodLabel,
+        onPeriodChanged: (value) => setState(() => _period = value),
+        hidden: _hidden,
+        onTrace: _openTrace,
+        overtimeBuilder: widget.overtimeBuilder,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -264,24 +298,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
           key: const Key('calculation-details'),
           icon: const Icon(Icons.receipt_long_outlined),
           label: Text(l.traceTitle),
-          onPressed: () async {
-            _detailAway = true;
-            _timer?.cancel();
-            await Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => TracePage(
-                  settings: widget.settings,
-                  now: widget.clock.now(),
-                  period: _period,
-                ),
-              ),
-            );
-            _detailAway = false;
-            if (mounted) {
-              _snapshot.value = _session.snapshot();
-              _schedule();
-            }
-          },
+          onPressed: _openTrace,
         ),
         ExpansionTile(
           title: Text(l.moreDetails),

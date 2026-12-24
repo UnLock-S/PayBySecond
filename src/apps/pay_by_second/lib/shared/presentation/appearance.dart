@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import '../../application/key_value_store.dart';
 import 'design.dart';
 
+enum DashboardMode { full, simple }
+
 class Appearance extends ChangeNotifier {
   Appearance(this.store);
   final KeyValueStore? store;
   ThemeMode mode = ThemeMode.system;
+  DashboardMode dashboardMode = DashboardMode.full;
+  static const dashboardModeKey = 'pay_by_second.dashboard-mode.v1';
   bool failed = false;
   Future<void> load() async {
     try {
@@ -14,6 +18,21 @@ class Appearance extends ChangeNotifier {
     } catch (_) {
       failed = true;
     }
+  }
+
+  Future<void> loadDashboardMode() async {
+    try {
+      final value = await store?.read(dashboardModeKey);
+      if (value != null) dashboardMode = DashboardMode.values.byName(value);
+    } catch (_) {
+      dashboardMode = DashboardMode.full;
+    }
+  }
+
+  Future<void> saveDashboardMode(DashboardMode value) async {
+    await store?.write(dashboardModeKey, value.name);
+    dashboardMode = value;
+    notifyListeners();
   }
 
   Future<void> save(ThemeMode value) async {

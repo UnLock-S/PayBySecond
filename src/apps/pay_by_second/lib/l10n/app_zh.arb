@@ -1,5 +1,9 @@
 {
   "@@locale": "zh",
+  "dashboardModeTitle": "首页显示",
+  "dashboardSimple": "概览",
+  "dashboardFull": "完整",
+  "dashboardSaveFailed": "显示切换失败，请重试。",
   "home": "收入",
   "settings": "设置",
   "headline": "让每一秒，有所积累。",

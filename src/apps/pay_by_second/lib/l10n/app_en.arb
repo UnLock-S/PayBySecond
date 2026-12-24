@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "dashboardModeTitle": "Dashboard display",
+  "dashboardSimple": "Simple",
+  "dashboardFull": "Full",
+  "dashboardSaveFailed": "Could not switch display. Please retry.",
   "home": "Income",
   "settings": "Settings",
   "headline": "Every second adds up.",
