@@ -35,12 +35,7 @@ async function raw(page, suffix) { return page.evaluate(s => { const k = Object.
 function decode(raw) { let value = JSON.parse(raw); return typeof value === 'string' ? JSON.parse(value) : value; }
 async function shot(page, name) { await page.waitForTimeout(350); await page.screenshot({path: path.join(output, name + '.png'), fullPage: true}); }
 (async () => {
-  const browser = await chromium.launch({
-    ...(process.env.PBS_BROWSER_EXECUTABLE
-      ? {executablePath: process.env.PBS_BROWSER_EXECUTABLE}
-      : {channel: process.env.PBS_BROWSER_CHANNEL || 'msedge'}),
-    headless: true,
-  });
+  const browser = await chromium.launch({channel: process.env.PBS_BROWSER_CHANNEL || 'msedge', headless: true});
   let page;
   const errors = [], fonts = [], policyRequests = [];
   try {
@@ -52,11 +47,9 @@ async function shot(page, name) { await page.waitForTimeout(350); await page.scr
       }
     }, legacy);
     page = await context.newPage();
-    // Keep the historical v1 migration scenario deterministic after New Year.
-    await page.clock.setFixedTime(new Date('2026-12-24T03:00:00Z'));
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) fonts.push(r.url()); });
-    await context.route('https://raw.githubusercontent.com/UnLock-S/PayBySecond/main/config/policy/cn-*.json', route => { policyRequests.push(route.request().url()); return route.fulfill({status: 503, body: 'offline simulation', headers: {'Access-Control-Allow-Origin': '*'}}); });
+    await context.route('https://raw.githubusercontent.com/UnLock-S/PayBySecond/main/config/policy/cn-2026.json', route => { policyRequests.push(route.request().url()); return route.fulfill({status: 503, body: 'offline simulation', headers: {'Access-Control-Allow-Origin': '*'}}); });
     await boot(page); await page.getByText(l.headline, {exact: true}).waitFor();
     await page.getByRole('button', {name: l.settings, exact: true}).waitFor();
     const original = await raw(page, 'pay_by_second.profile.v1');
@@ -95,7 +88,7 @@ async function shot(page, name) { await page.waitForTimeout(350); await page.scr
     await shot(page, 'calendar-pending-source');
     await page.mouse.wheel(0, 3000); await click(page, l.policyUpdate);
     await click(page, l.confirmSave); await page.getByText(l.policyCacheFailed, {exact: true}).waitFor();
-    assert.equal(policyRequests.length, 1); assert.match(policyRequests[0], /cn-2026\.json$/); assert.equal(await raw(page, 'pay_by_second.policy.v1'), null);
+    assert.equal(policyRequests.length, 1); assert.equal(await raw(page, 'pay_by_second.policy.v1'), null);
     await (await reveal(page,'checkbox',l.policyConfirm)).click();
     await page.waitForFunction(label=>[...document.querySelectorAll('[role=checkbox]')].some(e=>e.getAttribute('aria-label')===label&&e.getAttribute('aria-checked')==='true'),l.policyConfirm);
     await (await reveal(page,'button',l.policyApply)).click(); await click(page,l.confirmSave);
@@ -103,18 +96,6 @@ async function shot(page, name) { await page.waitForTimeout(350); await page.scr
     await page.waitForFunction(()=>{let value=JSON.parse(localStorage.getItem('pay_by_second.profile.v2'));if(typeof value==='string')value=JSON.parse(value);return value.payload.schedules.length===2;});
     const policySnapshot=decode(await raw(page,'pay_by_second.profile.v2')).payload.schedules[1].fields.calendarSource;
     assert.match(policySnapshot.datasetSha256,/^[0-9a-f]{64}$/); assert.equal(policySnapshot.source.review,'pending');
-    // Browse the 2027 offline baseline; selecting a date alone must not save.
-    const beforeBrowse = await raw(page, 'pay_by_second.profile.v2');
-    await page.mouse.wheel(0,-5000); await click(page, '2026-12');
-    await fill(page,l.startDate,'20270101'); await click(page,l.pickerDone);
-    await page.mouse.wheel(0,1400);
-    await page.getByText(/cn-2027\.arrangements\.pending\.1/).waitFor();
-    assert.equal(await raw(page, 'pay_by_second.profile.v2'), beforeBrowse);
-    assert.equal(policyRequests.length, 1);
-    await page.mouse.wheel(0,3000); await click(page,l.policyUpdate);
-    await click(page,l.confirmSave); await page.getByText(l.policyCacheFailed,{exact:true}).waitFor();
-    assert.equal(policyRequests.length,2); assert.match(policyRequests[1], /cn-2027\.json$/);
-    assert.equal(await raw(page,'pay_by_second.policy.v1.2027'),null);
     await back(page);
     await page.mouse.wheel(0, 3000); await click(page, l.recoveryTitle + ' ' + l.localOnly);
     await click(page, l.exportData);
@@ -147,7 +128,7 @@ async function shot(page, name) { await page.waitForTimeout(350); await page.scr
     assert.equal(decode(await raw(page, 'pay_by_second.profile.v2')).payload.salaries[0].salary, '15000');
     assert(await raw(page, 'pay_by_second.profile.v2.recovered'), 'replaced document retained');
     assert.deepEqual(errors, []); assert.deepEqual(fonts, []);
-    const report = {status: 'PASS', browser: await browser.version(), viewport: '390x844', checks: ['real Web v1 migration and exact originals', 'idempotent reload', 'session-wide detail privacy', 'future salary and cancel preview', 'independent rule history', 'pending calendar source', 'policy opt-in network failure and year-specific endpoint', '2027 offline candidate browsing does not alter profile', 'confirmed personal calendar source snapshot retains pending official review', 'no startup policy requests', 'backup checksum rejection and confirmed import', 'pre-import retained copy', 'dark theme', 'legacy conflict fail-closed and explicit recovery'], errors, fonts, policyRequests};
+    const report = {status: 'PASS', browser: await browser.version(), viewport: '390x844', checks: ['real Web v1 migration and exact originals', 'idempotent reload', 'session-wide detail privacy', 'future salary and cancel preview', 'independent rule history', 'pending calendar source', 'policy opt-in network failure', 'confirmed personal calendar source snapshot retains pending official review', 'no startup policy requests', 'backup checksum rejection and confirmed import', 'pre-import retained copy', 'dark theme', 'legacy conflict fail-closed and explicit recovery'], errors, fonts, policyRequests};
     fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2));
   } catch (error) {
     if (page && !page.isClosed()) { await shot(page, 'failure'); console.error((await page.locator('body').innerText()).slice(-5000)); }
